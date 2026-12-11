@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> - Online Food</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">Online Food</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="/">Restaurants</a></li>
+        <% if (user && user.role === 'Customer') { %>
+          <li class="nav-item"><a class="nav-link" href="/orders">My orders</a></li>
+        <% } %>
+        <% if (user && user.role === 'Manager') { %>
+          <li class="nav-item"><a class="nav-link" href="/manager">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="/manager/menu">Menu</a></li>
+        <% } %>
+        <% if (user && user.role === 'Driver') { %>
+          <li class="nav-item"><a class="nav-link" href="/driver">Deliveries</a></li>
+        <% } %>
+        <% if (user && user.role === 'Admin') { %>
+          <li class="nav-item"><a class="nav-link" href="/admin">Administration</a></li>
+        <% } %>
+        <li class="nav-item"><a class="nav-link" href="/notifications">Notifications</a></li>
+      </ul>
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link" href="/cart">Cart
+            <% if (cartCount) { %><span class="badge text-bg-warning"><%= cartCount %></span><% } %>
+          </a>
+        </li>
+        <% if (user) { %>
+          <li class="nav-item"><span class="navbar-text me-2"><%= user.name %> (<%= user.role %>)</span></li>
+          <li class="nav-item">
+            <form method="post" action="/logout" class="d-inline">
+              <button class="btn btn-sm btn-outline-light">Sign out</button>
+            </form>
+          </li>
+        <% } else { %>
+          <li class="nav-item"><a class="nav-link" href="/login">Sign in</a></li>
+          <li class="nav-item"><a class="nav-link" href="/register">Register</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </div>
+</nav>
+<main class="container py-4">

@@ -1,0 +1,69 @@
+<%- include('../partials/head') %>
+<% if (justPlaced) { %>
+  <div class="alert alert-success">Your order is placed. The restaurant will accept it in a moment.</div>
+<% } %>
+<h1 class="h3">Order #<%= order.order_id %></h1>
+<p class="text-muted"><%= restaurant.name %> - <%= order.created_at %></p>
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6">Items</h2>
+        <ul class="list-unstyled">
+          <% items.forEach(function (i) { %>
+            <li class="d-flex justify-content-between">
+              <span><%= i.quantity %> x <%= i.title %></span>
+              <span><%= (i.unit_price * i.quantity).toFixed(2) %></span>
+            </li>
+          <% }); %>
+        </ul>
+        <hr>
+        <div class="d-flex justify-content-between fw-bold"><span>Total</span><span><%= order.total_amount.toFixed(2) %></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6">Tracking</h2>
+        <ol class="small">
+          <li class="<%= ['Placed','Preparing','Delivering','Delivered'].indexOf(order.order_status) >= 0 ? 'text-success' : 'text-muted' %>">Placed</li>
+          <li class="<%= ['Preparing','Delivering','Delivered'].indexOf(order.order_status) >= 0 ? 'text-success' : 'text-muted' %>">Preparing</li>
+          <li class="<%= ['Delivering','Delivered'].indexOf(order.order_status) >= 0 ? 'text-success' : 'text-muted' %>">Out for delivery</li>
+          <li class="<%= order.order_status === 'Delivered' ? 'text-success' : 'text-muted' %>">Delivered</li>
+        </ol>
+        <% if (order.order_status === 'Rejected') { %>
+          <div class="alert alert-warning py-2 small mb-0">The restaurant rejected this order.</div>
+        <% } %>
+        <hr>
+        <div class="small">
+          <div>Payment: <%= payment ? payment.payment_method + ' - ' + payment.payment_status : 'none' %></div>
+          <% if (payment && payment.transaction_id) { %><div>Transaction: <%= payment.transaction_id %></div><% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<% if (user && user.role === 'Customer' && order.order_status === 'Delivered' && !review) { %>
+  <div class="card mt-3">
+    <div class="card-body">
+      <h2 class="h6">Rate the order</h2>
+      <form method="post" action="/orders/<%= order.order_id %>/review" class="row g-2">
+        <div class="col-12 col-md-3">
+          <select class="form-select" name="stars">
+            <option value="5">5 stars</option><option value="4">4 stars</option>
+            <option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-7">
+          <input class="form-control" name="comment" placeholder="A comment about the food and the driver">
+        </div>
+        <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary">Send</button></div>
+      </form>
+    </div>
+  </div>
+<% } %>
+<% if (review) { %>
+  <div class="alert alert-secondary mt-3">Your review: <%= review.stars %> stars - <%= review.comment || '' %></div>
+<% } %>
+<%- include('../partials/foot') %>

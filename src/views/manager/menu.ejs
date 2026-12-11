@@ -1,0 +1,43 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Menu of <%= restaurant.name %></h1>
+<div class="card mb-4">
+  <div class="card-body">
+    <h2 class="h6">Add an item</h2>
+    <form method="post" action="/manager/menu" class="row g-2">
+      <div class="col-12 col-md-4"><input class="form-control" name="title" placeholder="Title" required></div>
+      <div class="col-12 col-md-5"><input class="form-control" name="description" placeholder="Description"></div>
+      <div class="col-6 col-md-2"><input class="form-control" name="price" type="number" step="0.01" min="0.01" placeholder="Price" required></div>
+      <div class="col-6 col-md-1 d-grid"><button class="btn btn-primary">Add</button></div>
+    </form>
+  </div>
+</div>
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>Item</th><th class="text-end">Price</th><th>State</th><th>Actions</th></tr></thead>
+    <tbody>
+    <% items.forEach(function (i) { %>
+      <tr>
+        <td>
+          <form method="post" action="/manager/menu/<%= i.item_id %>/update" class="row g-1">
+            <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="title" value="<%= i.title %>"></div>
+            <div class="col-12 col-md-5"><input class="form-control form-control-sm" name="description" value="<%= i.description || '' %>"></div>
+            <div class="col-6 col-md-1"><input class="form-control form-control-sm" name="price" value="<%= i.price %>"></div>
+            <div class="col-6 col-md-1"><button class="btn btn-sm btn-outline-secondary">Save</button></div>
+          </form>
+        </td>
+        <td class="text-end"><%= i.price.toFixed(2) %></td>
+        <td><span class="badge <%= i.is_available ? 'text-bg-success' : 'text-bg-secondary' %>"><%= i.is_available ? 'Available' : 'Hidden' %></span></td>
+        <td class="d-flex gap-1">
+          <form method="post" action="/manager/menu/<%= i.item_id %>/toggle">
+            <button class="btn btn-sm btn-outline-primary"><%= i.is_available ? 'Hide' : 'Show' %></button>
+          </form>
+          <form method="post" action="/manager/menu/<%= i.item_id %>/delete">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/foot') %>

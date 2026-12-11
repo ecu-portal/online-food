@@ -1,0 +1,9 @@
+/* Small additions on top of Bootstrap 5. The layout is responsive through the
+   Bootstrap grid and the collapsing navbar; nothing here is size specific. */
+body { min-height: 100vh; }
+.card { border: 1px solid #e6e6e6; }
+.table > :not(caption) > * > * { padding: .55rem .6rem; }
+@media (max-width: 575.98px) {
+  .table-responsive table { font-size: .875rem; }
+  h1.h3 { font-size: 1.35rem; }
+}

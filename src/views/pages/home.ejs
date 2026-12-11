@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Restaurants</h1>
+<form class="row g-2 mb-4" method="get" action="/">
+  <div class="col-12 col-md-8">
+    <input class="form-control" name="q" value="<%= term %>" placeholder="Search a restaurant or a dish">
+  </div>
+  <div class="col-12 col-md-4 d-grid d-md-block">
+    <button class="btn btn-primary">Search</button>
+  </div>
+</form>
+<div class="row g-3">
+  <% if (!restaurants.length) { %>
+    <p class="text-muted">No restaurant matches this search.</p>
+  <% } %>
+  <% restaurants.forEach(function (r) { %>
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <h2 class="h5 card-title"><%= r.name %></h2>
+          <p class="card-text small text-muted mb-2"><%= r.address %></p>
+          <a class="btn btn-sm btn-outline-primary" href="/restaurants/<%= r.restaurant_id %>">Open the menu</a>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+</div>
+<%- include('../partials/foot') %>

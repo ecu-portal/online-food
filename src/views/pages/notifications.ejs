@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Notifications</h1>
+<p class="text-muted small">Every order event published by the services is caught by the notification observer and listed here. Reload the page after an action.</p>
+<div class="list-group">
+  <% if (!feed.length) { %><p class="text-muted">Nothing yet.</p><% } %>
+  <% feed.forEach(function (e) { %>
+    <div class="list-group-item">
+      <div class="d-flex justify-content-between">
+        <strong><%= e.type %></strong>
+        <span class="small text-muted"><%= e.at %></span>
+      </div>
+      <div class="small"><%= e.message %></div>
+    </div>
+  <% }); %>
+</div>
+<%- include('../partials/foot') %>

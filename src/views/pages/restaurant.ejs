@@ -1,0 +1,33 @@
+<%- include('../partials/head') %>
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Restaurants</a></li>
+    <li class="breadcrumb-item active"><%= restaurant.name %></li>
+  </ol>
+</nav>
+<h1 class="h3"><%= restaurant.name %></h1>
+<p class="text-muted"><%= restaurant.address %> - <%= restaurant.phone %></p>
+<div class="row g-3">
+  <% items.forEach(function (item) { %>
+    <div class="col-12 col-md-6">
+      <div class="card h-100">
+        <div class="card-body d-flex justify-content-between align-items-start">
+          <div class="me-3">
+            <h2 class="h6 mb-1"><%= item.title %></h2>
+            <p class="small text-muted mb-1"><%= item.description || '' %></p>
+            <span class="fw-bold"><%= item.price.toFixed(2) %></span>
+          </div>
+          <form method="post" action="/cart/add" class="d-flex gap-2">
+            <input type="hidden" name="restaurantId" value="<%= restaurant.restaurant_id %>">
+            <input type="hidden" name="itemId" value="<%= item.item_id %>">
+            <input class="form-control form-control-sm" style="width:4.5rem" type="number" name="quantity" value="1" min="1" max="20">
+            <button class="btn btn-sm btn-primary" <%= item.is_available ? '' : 'disabled' %>>
+              <%= item.is_available ? 'Add' : 'Sold out' %>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  <% }); %>
+</div>
+<%- include('../partials/foot') %>

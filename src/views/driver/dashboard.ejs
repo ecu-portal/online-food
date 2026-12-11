@@ -1,0 +1,54 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Deliveries</h1>
+<h2 class="h5">Offered to the drivers</h2>
+<div class="table-responsive mb-4">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>#</th><th>Restaurant</th><th>Pickup address</th><th class="text-end">Total</th><th></th></tr></thead>
+    <tbody>
+    <% if (!offered.length) { %><tr><td colspan="5" class="text-muted">Nothing offered right now.</td></tr><% } %>
+    <% offered.forEach(function (o) { %>
+      <tr>
+        <td><%= o.order_id %></td>
+        <td><%= o.restaurant_name %></td>
+        <td class="small"><%= o.restaurant_address %></td>
+        <td class="text-end"><%= o.total_amount.toFixed(2) %></td>
+        <td class="text-end">
+          <form method="post" action="/driver/orders/<%= o.order_id %>/accept">
+            <button class="btn btn-sm btn-success">Accept</button>
+          </form>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<h2 class="h5">My deliveries</h2>
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>#</th><th>Restaurant</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    <% if (!mine.length) { %><tr><td colspan="4" class="text-muted">No delivery yet.</td></tr><% } %>
+    <% mine.forEach(function (o) { %>
+      <tr>
+        <td><%= o.order_id %></td>
+        <td><%= o.restaurant_name %></td>
+        <td><span class="badge text-bg-secondary"><%= o.order_status %></span></td>
+        <td>
+          <% if (o.order_status === 'Preparing') { %>
+            <form method="post" action="/driver/orders/<%= o.order_id %>/advance">
+              <input type="hidden" name="status" value="Delivering">
+              <button class="btn btn-sm btn-primary">Picked up</button>
+            </form>
+          <% } else if (o.order_status === 'Delivering') { %>
+            <form method="post" action="/driver/orders/<%= o.order_id %>/advance">
+              <input type="hidden" name="status" value="Delivered">
+              <button class="btn btn-sm btn-success">Delivered</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Checkout</h1>
+<form method="post" action="/checkout" class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6">Payment method</h2>
+        <div class="form-check">
+          <input class="form-check-input" type="radio" name="paymentMethod" value="CreditCard" id="card" checked>
+          <label class="form-check-label" for="card">Card (simulated gateway)</label>
+        </div>
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="radio" name="paymentMethod" value="CashOnDelivery" id="cash">
+          <label class="form-check-label" for="cash">Cash on delivery</label>
+        </div>
+        <label class="form-label" for="cardNumber">Card number</label>
+        <input class="form-control" id="cardNumber" name="cardNumber" placeholder="4111 1111 1111 1111" value="4111111111111111">
+        <div class="form-text">Simulation only: no charge is made. A number ending in 0000 is declined.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h6">Your order</h2>
+        <ul class="list-unstyled small">
+          <% totals.lines.forEach(function (l) { %>
+            <li class="d-flex justify-content-between"><span><%= l.quantity %> x <%= l.title %></span><span><%= (l.unitPrice * l.quantity).toFixed(2) %></span></li>
+          <% }); %>
+        </ul>
+        <hr>
+        <div class="d-flex justify-content-between"><span>Subtotal</span><span><%= totals.subtotal.toFixed(2) %></span></div>
+        <div class="d-flex justify-content-between"><span>Delivery</span><span><%= totals.delivery.toFixed(2) %></span></div>
+        <div class="d-flex justify-content-between"><span>Taxes</span><span><%= totals.tax.toFixed(2) %></span></div>
+        <div class="d-flex justify-content-between fw-bold"><span>Total</span><span><%= totals.total.toFixed(2) %></span></div>
+        <button class="btn btn-success w-100 mt-3">Place the order</button>
+      </div>
+    </div>
+  </div>
+</form>
+<%- include('../partials/foot') %>

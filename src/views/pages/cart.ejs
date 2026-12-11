@@ -1,0 +1,44 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Your cart</h1>
+<% if (!totals.lines.length) { %>
+  <p class="text-muted">The cart is empty. <a href="/">Pick a restaurant</a>.</p>
+<% } else { %>
+  <div class="table-responsive">
+    <table class="table align-middle bg-white">
+      <thead><tr><th>Item</th><th class="text-end">Price</th><th style="width:9rem">Quantity</th><th class="text-end">Line</th><th></th></tr></thead>
+      <tbody>
+      <% totals.lines.forEach(function (l) { %>
+        <tr>
+          <td><%= l.title %></td>
+          <td class="text-end"><%= l.unitPrice.toFixed(2) %></td>
+          <td>
+            <form method="post" action="/cart/update" class="d-flex gap-1">
+              <input type="hidden" name="itemId" value="<%= l.itemId %>">
+              <input class="form-control form-control-sm" type="number" name="quantity" value="<%= l.quantity %>" min="0" max="20">
+              <button class="btn btn-sm btn-outline-secondary">Set</button>
+            </form>
+          </td>
+          <td class="text-end"><%= (l.unitPrice * l.quantity).toFixed(2) %></td>
+          <td class="text-end">
+            <form method="post" action="/cart/remove">
+              <input type="hidden" name="itemId" value="<%= l.itemId %>">
+              <button class="btn btn-sm btn-outline-danger">Remove</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <div class="card ms-auto" style="max-width:22rem">
+    <div class="card-body">
+      <div class="d-flex justify-content-between"><span>Subtotal</span><span><%= totals.subtotal.toFixed(2) %></span></div>
+      <div class="d-flex justify-content-between"><span>Delivery</span><span><%= totals.delivery.toFixed(2) %></span></div>
+      <div class="d-flex justify-content-between"><span>Taxes (14%)</span><span><%= totals.tax.toFixed(2) %></span></div>
+      <hr>
+      <div class="d-flex justify-content-between fw-bold"><span>Total</span><span><%= totals.total.toFixed(2) %></span></div>
+      <a class="btn btn-primary w-100 mt-3" href="/checkout">Checkout</a>
+    </div>
+  </div>
+<% } %>
+<%- include('../partials/foot') %>

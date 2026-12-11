@@ -1,0 +1,58 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-1">Restaurant dashboard</h1>
+<p class="text-muted"><%= restaurant.name %> - <%= restaurant.address %></p>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= orders.filter(function (o) { return o.order_status === 'Placed'; }).length %></div>
+    <div class="small text-muted">New orders</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= orders.filter(function (o) { return o.order_status === 'Preparing'; }).length %></div>
+    <div class="small text-muted">Preparing</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= reviews.length %></div>
+    <div class="small text-muted">Reviews</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= reviews.length ? (reviews.reduce(function (s, r) { return s + r.stars; }, 0) / reviews.length).toFixed(1) : '-' %></div>
+    <div class="small text-muted">Average rating</div></div></div></div>
+</div>
+<h2 class="h5">Orders</h2>
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>#</th><th>Customer</th><th>Status</th><th class="text-end">Total</th><th>Actions</th></tr></thead>
+    <tbody>
+    <% orders.forEach(function (o) { %>
+      <tr>
+        <td><%= o.order_id %></td>
+        <td><%= o.customer_name %></td>
+        <td><span class="badge text-bg-secondary"><%= o.order_status %></span></td>
+        <td class="text-end"><%= o.total_amount.toFixed(2) %></td>
+        <td class="d-flex flex-wrap gap-1">
+          <% if (o.order_status === 'Placed') { %>
+            <form method="post" action="/manager/orders/<%= o.order_id %>/accept">
+              <input type="hidden" name="minutes" value="20">
+              <button class="btn btn-sm btn-success">Accept</button>
+            </form>
+            <form method="post" action="/manager/orders/<%= o.order_id %>/reject">
+              <input type="hidden" name="reason" value="Out of stock">
+              <button class="btn btn-sm btn-outline-danger">Reject</button>
+            </form>
+          <% } %>
+          <% if (o.order_status === 'Preparing') { %>
+            <form method="post" action="/manager/orders/<%= o.order_id %>/ready">
+              <button class="btn btn-sm btn-primary">Mark ready</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<h2 class="h5 mt-4">Reviews</h2>
+<ul class="list-group">
+  <% if (!reviews.length) { %><li class="list-group-item text-muted">No review yet.</li><% } %>
+  <% reviews.forEach(function (r) { %>
+    <li class="list-group-item"><strong><%= r.stars %> stars</strong> - <%= r.customer_name %>: <%= r.comment || '' %></li>
+  <% }); %>
+</ul>
+<%- include('../partials/foot') %>

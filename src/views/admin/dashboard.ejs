@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">Administration</h1>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= stats.orders %></div><div class="small text-muted">Orders</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= stats.revenue.toFixed(2) %></div><div class="small text-muted">Revenue</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= users.length %></div><div class="small text-muted">Users</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= Number(rating).toFixed(1) %></div><div class="small text-muted">Average rating</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-12 col-xl-6">
+    <h2 class="h5">Users</h2>
+    <div class="table-responsive">
+      <table class="table bg-white align-middle">
+        <thead><tr><th>Name</th><th>Role</th><th>State</th><th></th></tr></thead>
+        <tbody>
+        <% users.forEach(function (u) { %>
+          <tr>
+            <td class="small"><%= u.full_name %><br><span class="text-muted"><%= u.email %></span></td>
+            <td><%= u.role %></td>
+            <td><span class="badge <%= u.is_active ? 'text-bg-success' : 'text-bg-secondary' %>"><%= u.is_active ? 'Active' : 'Off' %></span></td>
+            <td class="text-end">
+              <form method="post" action="/admin/users/<%= u.user_id %>/active">
+                <input type="hidden" name="active" value="<%= u.is_active ? '0' : '1' %>">
+                <button class="btn btn-sm btn-outline-secondary"><%= u.is_active ? 'Deactivate' : 'Activate' %></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-12 col-xl-6">
+    <h2 class="h5">Restaurants</h2>
+    <div class="table-responsive">
+      <table class="table bg-white align-middle">
+        <thead><tr><th>Name</th><th>State</th><th></th></tr></thead>
+        <tbody>
+        <% restaurants.forEach(function (r) { %>
+          <tr>
+            <td class="small"><%= r.name %><br><span class="text-muted"><%= r.address %></span></td>
+            <td><span class="badge <%= r.is_active ? 'text-bg-success' : 'text-bg-secondary' %>"><%= r.is_active ? 'Open' : 'Blocked' %></span></td>
+            <td class="text-end">
+              <form method="post" action="/admin/restaurants/<%= r.restaurant_id %>/active">
+                <input type="hidden" name="active" value="<%= r.is_active ? '0' : '1' %>">
+                <button class="btn btn-sm btn-outline-secondary"><%= r.is_active ? 'Block' : 'Approve' %></button>
+              </form>
+            </td>
+          </tr>
+        <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<h2 class="h5 mt-4">Latest orders</h2>
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>#</th><th>Customer</th><th>Restaurant</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+    <tbody>
+    <% orders.forEach(function (o) { %>
+      <tr><td><%= o.order_id %></td><td><%= o.customer_name %></td><td><%= o.restaurant_name %></td>
+        <td><%= o.order_status %></td><td class="text-end"><%= o.total_amount.toFixed(2) %></td></tr>
+    <% }); %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/foot') %>

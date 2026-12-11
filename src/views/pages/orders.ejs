@@ -1,0 +1,24 @@
+<%- include('../partials/head') %>
+<h1 class="h3 mb-3">My orders</h1>
+<% if (!orders.length) { %>
+  <p class="text-muted">No order yet.</p>
+<% } else { %>
+  <div class="table-responsive">
+    <table class="table bg-white align-middle">
+      <thead><tr><th>#</th><th>Restaurant</th><th>Status</th><th class="text-end">Total</th><th>Placed</th><th></th></tr></thead>
+      <tbody>
+      <% orders.forEach(function (o) { %>
+        <tr>
+          <td><%= o.order_id %></td>
+          <td><%= o.restaurant_name %></td>
+          <td><span class="badge text-bg-secondary"><%= o.order_status %></span></td>
+          <td class="text-end"><%= o.total_amount.toFixed(2) %></td>
+          <td class="small text-muted"><%= o.created_at %></td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/orders/<%= o.order_id %>">Open</a></td>
+        </tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('../partials/foot') %>

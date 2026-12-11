@@ -2,6 +2,24 @@
 <h1 class="h3 mb-3">Checkout</h1>
 <form method="post" action="/checkout" class="row g-3">
   <div class="col-12 col-lg-7">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h2 class="h6">Delivery address</h2>
+        <label class="form-label" for="deliveryAddress">Where the order goes</label>
+        <input class="form-control" id="deliveryAddress" name="deliveryAddress" list="savedAddresses"
+               value="<%= defaultAddress %>" required>
+        <datalist id="savedAddresses">
+          <% addresses.forEach(function (a) { %><option value="<%= a %>"><% }); %>
+        </datalist>
+        <div class="form-text">
+          <% if (addresses.length) { %>
+            Your saved addresses are offered in the list; typing a new one saves it with the order.
+          <% } else { %>
+            No saved address yet. The address you type here is kept with the order.
+          <% } %>
+        </div>
+      </div>
+    </div>
     <div class="card">
       <div class="card-body">
         <h2 class="h6">Payment method</h2>
@@ -30,7 +48,7 @@
         </ul>
         <hr>
         <div class="d-flex justify-content-between"><span>Subtotal</span><span><%= totals.subtotal.toFixed(2) %></span></div>
-        <div class="d-flex justify-content-between"><span>Delivery</span><span><%= totals.delivery.toFixed(2) %></span></div>
+        <div class="d-flex justify-content-between"><span>Delivery<% if (totals.freeDeliveryOver && totals.delivery === 0) { %> (free)<% } %></span><span><%= totals.delivery.toFixed(2) %></span></div>
         <div class="d-flex justify-content-between"><span>Taxes</span><span><%= totals.tax.toFixed(2) %></span></div>
         <div class="d-flex justify-content-between fw-bold"><span>Total</span><span><%= totals.total.toFixed(2) %></span></div>
         <button class="btn btn-success w-100 mt-3">Place the order</button>

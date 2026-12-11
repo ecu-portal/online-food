@@ -9,21 +9,30 @@ function build(services) {
 
   const pages = {
     home: wrap((req, res) => {
-      const term = req.query.q || '';
-      res.render('pages/home', { title: 'Restaurants', restaurants: services.browse.search(term), term });
+      const { filters, restaurants } = services.browse.search({
+        term: req.query.q || '',
+        minRating: req.query.minRating,
+        maxMinutes: req.query.maxMinutes,
+        minPrice: req.query.minPrice,
+        maxPrice: req.query.maxPrice,
+        sort: req.query.sort,
+      });
+      res.render('pages/home', { title: 'Restaurants', restaurants, filters, term: filters.term });
     }),
     restaurant: wrap((req, res) => {
-      const { restaurant, items } = services.browse.restaurantPage(Number(req.params.id));
-      res.render('pages/restaurant', { title: restaurant.name, restaurant, items,
+      const data = services.browse.restaurantPage(Number(req.params.id));
+      res.render('pages/restaurant', { title: data.restaurant.name, ...data,
         cart: CartService.get(req.session) });
     }),
-    login: (req, res) => res.render('pages/login', { title: 'Sign in', next: req.query.next || '/' }),
+    login: (req, res) => res.render('pages/login', { title: 'Sign in', next: req.query.next || '/',
+      expired: req.query.expired === '1' }),
     register: (req, res) => res.render('pages/register', { title: 'Create an account' }),
     doLogin: wrap((req, res) => {
       const user = services.auth.login({ email: req.body.email, password: req.body.password });
       req.session.userId = user.user_id;
       req.session.role = user.role;
       req.session.fullName = user.full_name;
+      req.session.epoch = services.auth.epochOf(user.user_id);
       res.redirect(homeFor(user.role));
     }),
     doRegister: wrap((req, res) => {
@@ -32,11 +41,36 @@ function build(services) {
       req.session.userId = user.user_id;
       req.session.role = user.role;
       req.session.fullName = user.full_name;
+      req.session.epoch = services.auth.epochOf(user.user_id);
       res.redirect(homeFor(user.role));
     }),
     logout: (req, res) => req.session.destroy(() => res.redirect('/')),
     notifications: (req, res) => res.render('pages/notifications', { title: 'Notifications',
       feed: services.events.feed }),
+  };
+
+  // REQ-3 and REQ-4: the profile and the password of the signed in user.
+  const profile = {
+    show: wrap((req, res) => {
+      const { user, addresses } = services.auth.profile(req.session.userId);
+      res.render('pages/profile', { title: 'My profile', profile: user, addresses,
+        saved: req.query.saved === '1', passwordChanged: req.query.password === '1' });
+    }),
+    update: wrap((req, res) => {
+      const user = services.auth.updateProfile(req.session.userId, {
+        fullName: req.body.fullName, phone: req.body.phone, defaultAddress: req.body.defaultAddress,
+      });
+      req.session.fullName = user.full_name;
+      res.redirect('/profile?saved=1');
+    }),
+    password: wrap((req, res) => {
+      const epoch = services.auth.changePassword(req.session.userId, {
+        currentPassword: req.body.currentPassword, newPassword: req.body.newPassword,
+      });
+      // This session stays open on the new counter; every other one is closed.
+      req.session.epoch = epoch;
+      res.redirect('/profile?password=1');
+    }),
   };
 
   const cart = {
@@ -57,18 +91,22 @@ function build(services) {
     checkout: (req, res) => {
       const totals = services.cart.totals(req.session);
       if (!totals.lines.length) return res.redirect('/cart');
-      res.render('pages/checkout', { title: 'Checkout', totals });
+      const { user, addresses } = services.auth.profile(req.session.userId);
+      res.render('pages/checkout', { title: 'Checkout', totals,
+        addresses, defaultAddress: user.default_address || '' });
     },
     place: wrap((req, res) => {
       const order = services.orders.place(req.session.userId, req.session,
-        { paymentMethod: req.body.paymentMethod, cardNumber: req.body.cardNumber });
+        { paymentMethod: req.body.paymentMethod, cardNumber: req.body.cardNumber,
+          deliveryAddress: req.body.deliveryAddress });
       res.redirect('/orders/' + order.order_id + '?placed=1');
     }),
   };
 
   const orders = {
     list: wrap((req, res) => res.render('pages/orders', { title: 'My orders',
-      orders: services.orders.repos.orders.listByCustomer(req.session.userId) })),
+      orders: services.orders.repos.orders.listByCustomer(req.session.userId),
+      repeated: req.query.repeated === '1' })),
     detail: wrap((req, res) => {
       const user = services.auth.getById(req.session.userId);
       const data = services.orders.detailFor(user, Number(req.params.id));
@@ -80,12 +118,22 @@ function build(services) {
         { stars: req.body.stars, comment: req.body.comment });
       res.redirect('/orders/' + req.params.id);
     }),
+    cancel: wrap((req, res) => {
+      services.orders.cancel(req.session.userId, Number(req.params.id));
+      res.redirect('/orders/' + req.params.id);
+    }),
+    repeat: wrap((req, res) => {
+      services.orders.repeat(req.session.userId, Number(req.params.id), req.session);
+      res.redirect('/cart?repeated=1');
+    }),
   };
 
   const manager = {
     dashboard: wrap((req, res) => {
       const restaurant = services.menu.restaurantOf(req.session.userId);
+      const rating = services.orders.repos.reviews.averageForRestaurant(restaurant.restaurant_id);
       res.render('manager/dashboard', { title: 'Restaurant dashboard', restaurant,
+        rating: Number(rating.avg), reviewCount: rating.n,
         orders: services.orders.repos.orders.listByRestaurant(restaurant.restaurant_id),
         reviews: services.orders.repos.reviews.listByRestaurant(restaurant.restaurant_id) });
     }),
@@ -125,7 +173,8 @@ function build(services) {
 
   const driver = {
     dashboard: wrap((req, res) => res.render('driver/dashboard', { title: 'Deliveries',
-      offered: services.delivery.offered(), mine: services.delivery.mine(req.session.userId) })),
+      offered: services.delivery.offered(), mine: services.delivery.mine(req.session.userId),
+      rating: services.delivery.ratingOf(req.session.userId) })),
     accept: wrap((req, res) => {
       services.delivery.accept(req.session.userId, Number(req.params.id));
       res.redirect('/driver');
@@ -138,7 +187,7 @@ function build(services) {
 
   const admin = {
     dashboard: wrap((req, res) => res.render('admin/dashboard', { title: 'Administration',
-      ...services.admin.overview() })),
+      ...services.admin.overview({ from: req.query.from, to: req.query.to }) })),
     toggleUser: wrap((req, res) => {
       services.admin.setUserActive(req.session.userId, Number(req.params.id), req.body.active === '1');
       res.redirect('/admin');
@@ -149,7 +198,7 @@ function build(services) {
     }),
   };
 
-  return { pages, cart, orders, manager, driver, admin };
+  return { pages, profile, cart, orders, manager, driver, admin };
 }
 
 function homeFor(role) {

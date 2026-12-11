@@ -1,5 +1,6 @@
 <%- include('../partials/head') %>
 <h1 class="h3 mb-3">My orders</h1>
+<% if (repeated) { %><div class="alert alert-success py-2">The items of the order are back in your cart.</div><% } %>
 <% if (!orders.length) { %>
   <p class="text-muted">No order yet.</p>
 <% } else { %>
@@ -14,7 +15,14 @@
           <td><span class="badge text-bg-secondary"><%= o.order_status %></span></td>
           <td class="text-end"><%= o.total_amount.toFixed(2) %></td>
           <td class="small text-muted"><%= o.created_at %></td>
-          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/orders/<%= o.order_id %>">Open</a></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="/orders/<%= o.order_id %>">Open</a>
+            <% if (['Delivered', 'Cancelled', 'Rejected'].includes(o.order_status)) { %>
+              <form method="post" action="/orders/<%= o.order_id %>/repeat" class="d-inline">
+                <button class="btn btn-sm btn-outline-secondary">Repeat</button>
+              </form>
+            <% } %>
+          </td>
         </tr>
       <% }); %>
       </tbody>

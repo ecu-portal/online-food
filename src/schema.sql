@@ -1,23 +1,28 @@
 -- Online Food - database schema
--- The seven tables of the ERD in section 9 of the design document.
+-- The seven tables of the ERD in section 14 of the analysis models document.
 
 CREATE TABLE IF NOT EXISTS Users (
-  user_id       INTEGER PRIMARY KEY AUTOINCREMENT,
-  full_name     TEXT    NOT NULL,
-  email         TEXT    NOT NULL UNIQUE,
-  password_hash TEXT    NOT NULL,
-  phone         TEXT    NOT NULL,
-  role          TEXT    NOT NULL CHECK (role IN ('Customer', 'Manager', 'Driver', 'Admin')),
-  is_active     INTEGER NOT NULL DEFAULT 1
+  user_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name       TEXT    NOT NULL,
+  email           TEXT    NOT NULL UNIQUE,
+  password_hash   TEXT    NOT NULL,
+  phone           TEXT    NOT NULL,
+  role            TEXT    NOT NULL CHECK (role IN ('Customer', 'Manager', 'Driver', 'Admin')),
+  is_active       INTEGER NOT NULL DEFAULT 1,
+  default_address TEXT
 );
 
 CREATE TABLE IF NOT EXISTS Restaurants (
-  restaurant_id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name          TEXT    NOT NULL,
-  address       TEXT    NOT NULL,
-  phone         TEXT    NOT NULL,
-  is_active     INTEGER NOT NULL DEFAULT 1,
-  manager_id    INTEGER REFERENCES Users(user_id)
+  restaurant_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+  name             TEXT    NOT NULL,
+  address          TEXT    NOT NULL,
+  phone            TEXT    NOT NULL,
+  is_active        INTEGER NOT NULL DEFAULT 1,
+  manager_id       INTEGER REFERENCES Users(user_id),
+  delivery_fee     NUMERIC NOT NULL DEFAULT 5,
+  free_delivery_over NUMERIC,
+  delivery_minutes INTEGER NOT NULL DEFAULT 30,
+  distance_km      NUMERIC NOT NULL DEFAULT 3
 );
 
 CREATE TABLE IF NOT EXISTS MenuItems (
@@ -30,14 +35,16 @@ CREATE TABLE IF NOT EXISTS MenuItems (
 );
 
 CREATE TABLE IF NOT EXISTS Orders (
-  order_id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  customer_id   INTEGER NOT NULL REFERENCES Users(user_id),
-  restaurant_id INTEGER NOT NULL REFERENCES Restaurants(restaurant_id),
-  driver_id     INTEGER REFERENCES Users(user_id),
-  total_amount  NUMERIC NOT NULL,
-  order_status  TEXT    NOT NULL CHECK (order_status IN
-                  ('Placed', 'Preparing', 'Delivering', 'Delivered', 'Rejected')),
-  created_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+  order_id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id      INTEGER NOT NULL REFERENCES Users(user_id),
+  restaurant_id    INTEGER NOT NULL REFERENCES Restaurants(restaurant_id),
+  driver_id        INTEGER REFERENCES Users(user_id),
+  total_amount     NUMERIC NOT NULL,
+  order_status     TEXT    NOT NULL CHECK (order_status IN
+                     ('Placed', 'Preparing', 'Delivering', 'Delivered', 'Rejected', 'Cancelled')),
+  delivery_address TEXT,
+  created_at       TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  delivered_at     TEXT
 );
 
 CREATE TABLE IF NOT EXISTS OrderItems (

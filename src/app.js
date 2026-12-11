@@ -39,6 +39,15 @@ function createApp({ dbFile = defaultFile, sessionSecret = 'online-food-demo-sec
     next();
   });
 
+  // REQ-4: a password change raises the counter of the account, and every
+  // session opened with an older counter is closed on its next request.
+  app.use((req, res, next) => {
+    if (req.session.userId && !services.auth.sessionStillValid(req.session.userId, req.session.epoch)) {
+      return req.session.destroy(() => res.redirect('/login?expired=1'));
+    }
+    return next();
+  });
+
   // ------------------------------------------------------------ public
   app.get('/', c.pages.home);
   app.get('/restaurants/:id', c.pages.restaurant);
@@ -48,6 +57,11 @@ function createApp({ dbFile = defaultFile, sessionSecret = 'online-food-demo-sec
   app.post('/register', c.pages.doRegister);
   app.post('/logout', c.pages.logout);
   app.get('/notifications', c.pages.notifications);
+
+  // ----------------------------------------------------------- profile
+  app.get('/profile', requireAuth, c.profile.show);
+  app.post('/profile', requireAuth, c.profile.update);
+  app.post('/profile/password', requireAuth, c.profile.password);
 
   // -------------------------------------------------------------- cart
   app.get('/cart', c.cart.show);
@@ -61,6 +75,8 @@ function createApp({ dbFile = defaultFile, sessionSecret = 'online-food-demo-sec
   app.get('/orders', requireAuth, c.orders.list);
   app.get('/orders/:id', requireAuth, c.orders.detail);
   app.post('/orders/:id/review', requireAuth, c.orders.review);
+  app.post('/orders/:id/cancel', requireAuth, c.orders.cancel);
+  app.post('/orders/:id/repeat', requireAuth, c.orders.repeat);
 
   // ----------------------------------------------------- restaurant side
   app.get('/manager', requireRole('Manager'), c.manager.dashboard);

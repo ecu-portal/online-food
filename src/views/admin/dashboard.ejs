@@ -1,15 +1,64 @@
 <%- include('../partials/head') %>
 <h1 class="h3 mb-3">Administration</h1>
+<form class="card card-body shadow-sm mb-4" method="get" action="/admin">
+  <div class="row g-2 align-items-end">
+    <div class="col-6 col-md-3">
+      <label class="form-label small" for="from">Period from</label>
+      <input class="form-control" id="from" name="from" type="date" value="<%= period.from %>">
+    </div>
+    <div class="col-6 col-md-3">
+      <label class="form-label small" for="to">to</label>
+      <input class="form-control" id="to" name="to" type="date" value="<%= period.to %>">
+    </div>
+    <div class="col-12 col-md-6 d-flex gap-2">
+      <button class="btn btn-primary">Show the period</button>
+      <a class="btn btn-outline-secondary" href="/admin">All the orders</a>
+    </div>
+  </div>
+  <p class="form-text mb-0 mt-2">
+    <% if (period.from || period.to) { %>
+      Figures for <%= period.from || 'the first order' %> to <%= period.to || 'today' %>.
+    <% } else { %>
+      Figures for every order, since the first one.
+    <% } %>
+  </p>
+</form>
 <div class="row g-3 mb-4">
   <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
     <div class="h4 mb-0"><%= stats.orders %></div><div class="small text-muted">Orders</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
     <div class="h4 mb-0"><%= stats.revenue.toFixed(2) %></div><div class="small text-muted">Revenue</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= Number(stats.avg_minutes).toFixed(0) %></div><div class="small text-muted">Average delivery, minutes</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= (stats.cancellationRate * 100).toFixed(0) %>%</div><div class="small text-muted">Cancellation rate</div></div></div></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
     <div class="h4 mb-0"><%= users.length %></div><div class="small text-muted">Users</div></div></div></div>
   <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
     <div class="h4 mb-0"><%= Number(rating).toFixed(1) %></div><div class="small text-muted">Average rating</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= stats.delivered %></div><div class="small text-muted">Delivered</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card text-center"><div class="card-body">
+    <div class="h4 mb-0"><%= stats.cancelled + stats.rejected %></div><div class="small text-muted">Cancelled or rejected</div></div></div></div>
 </div>
+<h2 class="h5">Orders per day</h2>
+<% if (!stats.perDay.length) { %>
+  <p class="text-muted small">No order in this period.</p>
+<% } else { %>
+  <div class="table-responsive mb-4">
+    <table class="table bg-white align-middle">
+      <thead><tr><th>Day</th><th class="text-end">Orders</th><th class="text-end">Revenue</th></tr></thead>
+      <tbody>
+      <% stats.perDay.forEach(function (d) { %>
+        <tr><td><%= d.day %></td><td class="text-end"><%= d.orders %></td>
+          <td class="text-end"><%= d.revenue.toFixed(2) %></td></tr>
+      <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
 <div class="row g-3">
   <div class="col-12 col-xl-6">
     <h2 class="h5">Users</h2>

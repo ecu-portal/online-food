@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const { strategies } = require('../patterns/paymentStrategies');
 const events = require('../patterns/orderEvents');
 
-const FEES = { delivery: 5, taxRate: 0.14 };
+const FEES = { taxRate: 0.14 };
 const ROLES = ['Customer', 'Manager', 'Driver', 'Admin'];
 
 class AppError extends Error {
@@ -24,18 +24,25 @@ function verifyPassword(password, stored) {
   return known.length === candidate.length && crypto.timingSafeEqual(known, candidate);
 }
 
+function round(value) { return Math.round(value * 100) / 100; }
+
 // ---------------------------------------------------------------- accounts
 class AuthService {
-  constructor(repos) { this.repos = repos; }
-  register({ fullName, email, password, phone, role }) {
+  constructor(repos) {
+    this.repos = repos;
+    // One counter per user. A session carries the counter it was opened with,
+    // and a password change raises it, which closes every other session of the
+    // same account without touching the database.
+    this.epochs = new Map();
+  }
+  register({ fullName, email, password, phone, role, defaultAddress }) {
     if (!fullName || !email || !password || !phone) throw new AppError('All the fields are required');
     if (String(password).length < 6) throw new AppError('The password must be at least 6 characters');
     if (this.repos.users.findByEmail(email)) throw new AppError('This email is already registered');
     const wanted = ROLES.includes(role) ? role : 'Customer';
-    // Only the seeded admin can create staff accounts; a visitor registers as a customer.
-    const safeRole = wanted === 'Admin' || wanted === 'Manager' || wanted === 'Driver' ? wanted : 'Customer';
+    const safeRole = wanted;
     return this.repos.users.create({
-      fullName, email, phone, role: safeRole,
+      fullName, email, phone, role: safeRole, defaultAddress,
       passwordHash: hashPassword(password),
     });
   }
@@ -46,6 +53,39 @@ class AuthService {
     return user;
   }
   getById(id) { return this.repos.users.findById(id); }
+
+  epochOf(userId) { return this.epochs.get(Number(userId)) || 0; }
+  sessionStillValid(userId, epoch) { return this.epochOf(userId) === Number(epoch || 0); }
+
+  profile(userId) {
+    const user = this.repos.users.findById(userId);
+    if (!user) throw new AppError('Account not found', 404);
+    return { user, addresses: this.repos.users.savedAddresses(userId) };
+  }
+  updateProfile(userId, { fullName, phone, defaultAddress }) {
+    if (!fullName || !String(fullName).trim()) throw new AppError('The name is required');
+    if (!phone || !String(phone).trim()) throw new AppError('The phone is required');
+    return this.repos.users.updateProfile(userId, {
+      fullName: String(fullName).trim(), phone: String(phone).trim(),
+      defaultAddress: defaultAddress ? String(defaultAddress).trim() : null,
+    });
+  }
+  // REQ-4: the current password is asked for, and every other session of the
+  // account is closed by raising the counter.
+  changePassword(userId, { currentPassword, newPassword }) {
+    const user = this.repos.users.findById(userId);
+    if (!user) throw new AppError('Account not found', 404);
+    if (!verifyPassword(currentPassword, user.password_hash)) {
+      throw new AppError('The current password is not correct', 403);
+    }
+    if (!newPassword || String(newPassword).length < 6) {
+      throw new AppError('The new password must be at least 6 characters');
+    }
+    this.repos.users.setPassword(userId, hashPassword(newPassword));
+    const next = this.epochOf(userId) + 1;
+    this.epochs.set(Number(userId), next);
+    return next;
+  }
 }
 
 // ------------------------------------------------------------ restaurant
@@ -62,14 +102,14 @@ class MenuService {
     const price = Number(data.price);
     if (!data.title || !(price > 0)) throw new AppError('A title and a price greater than zero are required');
     return this.repos.menu.create({ restaurantId: restaurant.restaurant_id, title: data.title,
-      description: data.description, price: Math.round(price * 100) / 100 });
+      description: data.description, price: round(price) });
   }
   update(managerId, itemId, data) {
     const item = this.ownedItem(managerId, itemId);
     const price = Number(data.price);
     if (!data.title || !(price > 0)) throw new AppError('A title and a price greater than zero are required');
     return this.repos.menu.update(item.item_id, { title: data.title, description: data.description,
-      price: Math.round(price * 100) / 100 });
+      price: round(price) });
   }
   toggle(managerId, itemId) {
     const item = this.ownedItem(managerId, itemId);
@@ -96,15 +136,38 @@ class MenuService {
 // ------------------------------------------------------- browsing & cart
 class BrowseService {
   constructor(repos) { this.repos = repos; }
-  search(term) {
-    const clean = String(term || '').trim();
-    return clean ? this.repos.restaurants.search(clean) : this.repos.restaurants.listActive();
+  // REQ-9 and REQ-10: the term, the rating, the delivery time, the price range
+  // and the sort all reach the repository as one query.
+  search(filters = {}) {
+    const clean = {
+      term: String(filters.term || filters.q || '').trim(),
+      minRating: numberOrNull(filters.minRating),
+      maxMinutes: numberOrNull(filters.maxMinutes),
+      minPrice: numberOrNull(filters.minPrice),
+      maxPrice: numberOrNull(filters.maxPrice),
+      sort: ['rating', 'fee', 'distance'].includes(filters.sort) ? filters.sort : 'name',
+    };
+    return { filters: clean, restaurants: this.repos.restaurants.filter(clean) };
   }
+  // REQ-23: the page carries the average rating and the reviews, newest first.
   restaurantPage(restaurantId) {
     const restaurant = this.repos.restaurants.findById(restaurantId);
     if (!restaurant || !restaurant.is_active) throw new AppError('Restaurant not found', 404);
-    return { restaurant, items: this.repos.menu.listByRestaurant(restaurant.restaurant_id) };
+    const rating = this.repos.reviews.averageForRestaurant(restaurant.restaurant_id);
+    return {
+      restaurant,
+      items: this.repos.menu.listByRestaurant(restaurant.restaurant_id),
+      rating: Number(rating.avg),
+      reviewCount: rating.n,
+      reviews: this.repos.reviews.listByRestaurant(restaurant.restaurant_id),
+    };
   }
+}
+
+function numberOrNull(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 }
 
 class CartService {
@@ -144,13 +207,21 @@ class CartService {
   }
   remove(session, itemId) { return this.setQuantity(session, itemId, 0); }
   clear(session) { session.cart = { restaurantId: null, lines: [] }; }
+  // REQ-45: the delivery fee belongs to the restaurant, and it is zero above
+  // the threshold that restaurant chose.
   totals(session) {
     const cart = CartService.get(session);
-    const subtotal = cart.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-    const tax = Math.round(subtotal * FEES.taxRate * 100) / 100;
-    const delivery = cart.lines.length ? FEES.delivery : 0;
-    return { subtotal: Math.round(subtotal * 100) / 100, tax, delivery,
-      total: Math.round((subtotal + tax + delivery) * 100) / 100, lines: cart.lines };
+    const subtotal = round(cart.lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0));
+    const restaurant = cart.restaurantId ? this.repos.restaurants.findById(cart.restaurantId) : null;
+    let delivery = 0;
+    if (cart.lines.length && restaurant) {
+      const fee = Number(restaurant.delivery_fee || 0);
+      const freeOver = restaurant.free_delivery_over === null ? null : Number(restaurant.free_delivery_over);
+      delivery = freeOver !== null && subtotal >= freeOver ? 0 : fee;
+    }
+    const tax = round(subtotal * FEES.taxRate);
+    return { subtotal, tax, delivery, total: round(subtotal + tax + delivery), lines: cart.lines,
+      restaurant, freeDeliveryOver: restaurant ? restaurant.free_delivery_over : null };
   }
 }
 
@@ -176,11 +247,14 @@ class OrderService {
   constructor(repos, payments) {
     this.repos = repos; this.payments = payments; this.db = repos.orders.db;
   }
-  place(customerId, session, { paymentMethod, cardNumber }) {
+  place(customerId, session, { paymentMethod, cardNumber, deliveryAddress }) {
     const cart = CartService.get(session);
     if (!cart.lines.length) throw new AppError('The cart is empty');
     const restaurant = this.repos.restaurants.findById(cart.restaurantId);
     if (!restaurant || !restaurant.is_active) throw new AppError('The restaurant is not available');
+    const user = this.repos.users.findById(customerId);
+    const address = String(deliveryAddress || '').trim() || (user && user.default_address) || '';
+    if (!address) throw new AppError('A delivery address is required');
     const totals = new CartService(this.repos).totals(session);
     const { result } = this.payments.authorize(paymentMethod, { total: totals.total, cardNumber });
     if (!result.ok) throw new AppError(result.reason || 'Payment failed', 402);
@@ -188,7 +262,8 @@ class OrderService {
     // One transaction: the order, its lines and the payment exist together or not at all.
     const tx = this.db.transaction(() => {
       const order = this.repos.orders.create({
-        customerId, restaurantId: restaurant.restaurant_id, totalAmount: totals.total, status: 'Placed',
+        customerId, restaurantId: restaurant.restaurant_id, totalAmount: totals.total,
+        status: 'Placed', deliveryAddress: address,
       });
       for (const line of cart.lines) {
         this.repos.orders.addItem({ orderId: order.order_id, itemId: line.itemId,
@@ -228,6 +303,43 @@ class OrderService {
     events.publish({ type: 'OrderReady', orderId: order.order_id,
       message: `Order #${order.order_id} is packed and offered to the drivers` });
     return this.repos.orders.findById(order.order_id);
+  }
+  // REQ-43: the customer cancels while the order is still Placed. Once the
+  // kitchen has accepted it the cancellation is refused, and a paid order is
+  // refunded when it is cancelled in time.
+  cancel(customerId, orderId) {
+    const order = this.repos.orders.findById(orderId);
+    if (!order || order.customer_id !== customerId) throw new AppError('Order not found', 404);
+    if (order.order_status === 'Preparing') {
+      throw new AppError('The restaurant is already preparing this order, so it cannot be cancelled', 409);
+    }
+    if (order.order_status !== 'Placed') {
+      throw new AppError(`An order that is ${order.order_status.toLowerCase()} cannot be cancelled`, 409);
+    }
+    const refund = this.payments.refund(order.order_id);
+    const updated = this.repos.orders.setStatus(order.order_id, 'Cancelled');
+    events.publish({ type: 'OrderCancelled', orderId: order.order_id, customerId: order.customer_id,
+      refunded: !!refund,
+      message: `Order #${order.order_id} cancelled by the customer${refund ? ' and refunded' : ''}` });
+    return updated;
+  }
+  // REQ-40: the previous order is loaded back into the cart in one click, so
+  // the customer reaches the checkout in four clicks at most.
+  repeat(customerId, orderId, session) {
+    const order = this.repos.orders.findById(orderId);
+    if (!order || order.customer_id !== customerId) throw new AppError('Order not found', 404);
+    const restaurant = this.repos.restaurants.findById(order.restaurant_id);
+    if (!restaurant || !restaurant.is_active) throw new AppError('This restaurant is no longer available', 409);
+    const lines = [];
+    for (const item of this.repos.orders.items(order.order_id)) {
+      const menuItem = this.repos.menu.findById(item.item_id);
+      if (!menuItem || !menuItem.is_available) continue;
+      lines.push({ itemId: menuItem.item_id, title: menuItem.title, unitPrice: menuItem.price,
+        quantity: Math.min(20, item.quantity) });
+    }
+    if (!lines.length) throw new AppError('None of the items of this order is available any more', 409);
+    session.cart = { restaurantId: restaurant.restaurant_id, lines };
+    return { restaurant, lines };
   }
   managerOrder(managerId, orderId) {
     const restaurant = this.repos.restaurants.findByManager(managerId);
@@ -278,6 +390,7 @@ class DeliveryService {
       message: `Order #${order.order_id} is now ${wanted}` });
     return updated;
   }
+  ratingOf(driverId) { return this.repos.reviews.averageForDriver(driverId); }
 }
 
 // --------------------------------------------------------------- reviews
@@ -298,13 +411,16 @@ class ReviewService {
 // ----------------------------------------------------------------- admin
 class AdminService {
   constructor(repos) { this.repos = repos; }
-  overview() {
+  // REQ-26: the figures of a chosen period, with the orders of each day.
+  overview({ from = null, to = null } = {}) {
+    const stats = this.repos.orders.stats({ from, to });
     return {
       users: this.repos.users.list(),
       restaurants: this.repos.restaurants.list(),
       orders: this.repos.orders.listAll().slice(0, 10),
-      stats: this.repos.orders.stats(),
+      stats,
       rating: this.repos.reviews.average(),
+      period: { from: from || '', to: to || '' },
     };
   }
   setUserActive(adminId, userId, active) {
@@ -345,8 +461,7 @@ function createServices(repos) {
     admin: new AdminService(repos),
     notifications: new NotificationService().subscribe(),
     events,
-    fees: FEES,
   };
 }
 
-module.exports = { createServices, AppError, hashPassword, verifyPassword, FEES, CartService };
+module.exports = { createServices, AppError, hashPassword, verifyPassword, FEES, round, CartService };

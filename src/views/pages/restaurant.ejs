@@ -6,7 +6,13 @@
   </ol>
 </nav>
 <h1 class="h3"><%= restaurant.name %></h1>
-<p class="text-muted"><%= restaurant.address %> - <%= restaurant.phone %></p>
+<p class="text-muted mb-1"><%= restaurant.address %> - <%= restaurant.phone %></p>
+<p class="small mb-3">
+  <span class="badge text-bg-warning text-dark"><%= rating.toFixed(1) %> / 5</span>
+  <span class="text-muted"><%= reviewCount %> review<%= reviewCount === 1 ? '' : 's' %></span>
+  <span class="text-muted ms-3">Delivery <%= Number(restaurant.delivery_fee).toFixed(2) %><% if (restaurant.free_delivery_over) { %> (free over <%= Number(restaurant.free_delivery_over).toFixed(0) %>)<% } %></span>
+  <span class="text-muted ms-3">About <%= restaurant.delivery_minutes %> min</span>
+</p>
 <div class="row g-3">
   <% items.forEach(function (item) { %>
     <div class="col-12 col-md-6">
@@ -16,6 +22,7 @@
             <h2 class="h6 mb-1"><%= item.title %></h2>
             <p class="small text-muted mb-1"><%= item.description || '' %></p>
             <span class="fw-bold"><%= item.price.toFixed(2) %></span>
+            <% if (!item.is_available) { %><span class="badge text-bg-secondary ms-2">Unavailable</span><% } %>
           </div>
           <form method="post" action="/cart/add" class="d-flex gap-2">
             <input type="hidden" name="restaurantId" value="<%= restaurant.restaurant_id %>">
@@ -30,4 +37,21 @@
     </div>
   <% }); %>
 </div>
+<h2 class="h5 mt-4">Reviews</h2>
+<% if (!reviews.length) { %>
+  <p class="text-muted small">No review yet.</p>
+<% } else { %>
+  <ul class="list-group">
+    <% reviews.forEach(function (rv) { %>
+      <li class="list-group-item">
+        <div class="d-flex justify-content-between">
+          <strong><%= rv.customer_name %></strong>
+          <span class="badge text-bg-warning text-dark"><%= rv.stars %> / 5</span>
+        </div>
+        <p class="mb-0 small"><%= rv.comment || 'No comment.' %></p>
+        <span class="text-muted small"><%= rv.created_at %></span>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>
 <%- include('../partials/foot') %>

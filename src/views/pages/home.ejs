@@ -1,11 +1,50 @@
 <%- include('../partials/head') %>
 <h1 class="h3 mb-3">Restaurants</h1>
-<form class="row g-2 mb-4" method="get" action="/">
-  <div class="col-12 col-md-8">
-    <input class="form-control" name="q" value="<%= term %>" placeholder="Search a restaurant or a dish">
+<form class="card card-body shadow-sm mb-4" method="get" action="/">
+  <div class="row g-2">
+    <div class="col-12 col-lg-4">
+      <label class="form-label small" for="q">Restaurant or dish</label>
+      <input class="form-control" id="q" name="q" value="<%= filters.term %>" placeholder="Search a restaurant or a dish">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="minRating">Rating</label>
+      <select class="form-select" id="minRating" name="minRating">
+        <option value="">Any</option>
+        <option value="3" <%= filters.minRating === 3 ? 'selected' : '' %>>3 and more</option>
+        <option value="4" <%= filters.minRating === 4 ? 'selected' : '' %>>4 and more</option>
+        <option value="4.5" <%= filters.minRating === 4.5 ? 'selected' : '' %>>4.5 and more</option>
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="maxMinutes">Delivery time</label>
+      <select class="form-select" id="maxMinutes" name="maxMinutes">
+        <option value="">Any</option>
+        <option value="20" <%= filters.maxMinutes === 20 ? 'selected' : '' %>>20 min or less</option>
+        <option value="30" <%= filters.maxMinutes === 30 ? 'selected' : '' %>>30 min or less</option>
+        <option value="45" <%= filters.maxMinutes === 45 ? 'selected' : '' %>>45 min or less</option>
+      </select>
+    </div>
+    <div class="col-4 col-lg-1">
+      <label class="form-label small" for="minPrice">Price from</label>
+      <input class="form-control" id="minPrice" name="minPrice" type="number" min="0" value="<%= filters.minPrice === null ? '' : filters.minPrice %>">
+    </div>
+    <div class="col-4 col-lg-1">
+      <label class="form-label small" for="maxPrice">to</label>
+      <input class="form-control" id="maxPrice" name="maxPrice" type="number" min="0" value="<%= filters.maxPrice === null ? '' : filters.maxPrice %>">
+    </div>
+    <div class="col-4 col-lg-2">
+      <label class="form-label small" for="sort">Sort by</label>
+      <select class="form-select" id="sort" name="sort">
+        <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>>Name</option>
+        <option value="rating" <%= filters.sort === 'rating' ? 'selected' : '' %>>Rating</option>
+        <option value="fee" <%= filters.sort === 'fee' ? 'selected' : '' %>>Delivery fee</option>
+        <option value="distance" <%= filters.sort === 'distance' ? 'selected' : '' %>>Distance</option>
+      </select>
+    </div>
   </div>
-  <div class="col-12 col-md-4 d-grid d-md-block">
-    <button class="btn btn-primary">Search</button>
+  <div class="d-flex gap-2 mt-3">
+    <button class="btn btn-primary">Apply</button>
+    <a class="btn btn-outline-secondary" href="/">Clear</a>
   </div>
 </form>
 <div class="row g-3">
@@ -18,6 +57,14 @@
         <div class="card-body">
           <h2 class="h5 card-title"><%= r.name %></h2>
           <p class="card-text small text-muted mb-2"><%= r.address %></p>
+          <ul class="list-unstyled small mb-3">
+            <li>Rating: <strong><%= Number(r.rating).toFixed(1) %></strong> / 5
+              <% if (r.review_count) { %><span class="text-muted">(<%= r.review_count %> reviews)</span><% } %></li>
+            <li>Delivery: <strong><%= Number(r.delivery_fee).toFixed(2) %></strong>
+              <% if (r.free_delivery_over) { %><span class="text-muted">free over <%= Number(r.free_delivery_over).toFixed(0) %></span><% } %></li>
+            <li>About <strong><%= r.delivery_minutes %></strong> minutes, <%= Number(r.distance_km).toFixed(1) %> km</li>
+            <li>From <strong><%= Number(r.min_price).toFixed(2) %></strong></li>
+          </ul>
           <a class="btn btn-sm btn-outline-primary" href="/restaurants/<%= r.restaurant_id %>">Open the menu</a>
         </div>
       </div>
